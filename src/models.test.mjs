@@ -29,3 +29,44 @@ for(const [id,inputs,mode,expected] of cases){
     expected.forEach((value,index)=>near(values[index],value));
   });
 }
+
+for(const model of models){
+  for(const mode of (model.choices??['']).keys()){
+    test(`${model.id}: начальный, промежуточный и конечный кадры режима ${mode}`,()=>{
+      const experiment=model.run(model.controls.map(control=>control.value),mode);
+      const first=experiment.frame(0);
+      const middle=experiment.frame(0.4);
+      const last=experiment.frame(1);
+      for(const frame of [first,middle,last]){
+        assert.equal(frame.markers.length,experiment.series.length);
+        assert.ok(frame.markers.flat().every(Number.isFinite));
+        assert.ok(frame.measurements.every(([,value])=>Number.isFinite(value)));
+      }
+      assert.notDeepEqual(middle.markers,first.markers);
+      for(const [i,series] of experiment.series.entries()){
+        if(experiment.equal) continue;
+        first.markers[i].forEach((value,axis)=>near(value,series.points[0][axis]));
+        last.markers[i].forEach((value,axis)=>near(value,series.points.at(-1)[axis]));
+      }
+    });
+  }
+}
+
+test('при падении с начальной скоростью высота уменьшается, а полная энергия сохраняется',()=>{
+  const experiment=get('fall').run([2,10,3]);
+  const initial=experiment.frame(0);
+  const middle=experiment.frame(0.5);
+  const end=experiment.frame(1);
+  assert.equal(initial.altitude,1);
+  assert.ok(middle.altitude<1&&middle.altitude>0);
+  assert.equal(end.altitude,0);
+  for(const frame of [initial,middle,end]){
+    near(frame.markers[0][1]+frame.markers[1][1],205.2);
+  }
+});
+
+test('на остановке путь постоянен, а скорость равна нулю',()=>{
+  const {frame}=get('trip').run([10,5,5]);
+  assert.deepEqual(frame(0.5).markers,[[12.5,100]]);
+  assert.deepEqual(frame(0.5).measurements[2],['Скорость',0,'м/с']);
+});
