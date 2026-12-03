@@ -1,8 +1,8 @@
 import {sources} from "./sources.mjs";
 export const books = [
-  {title:'Механика', count:50, authors:'Е. И. Бутиков, А. С. Кондратьев'},
-  {title:'Электродинамика. Оптика', count:37, authors:'Е. И. Бутиков, А. С. Кондратьев'},
-  {title:'Строение и свойства вещества', count:40, authors:'Е. И. Бутиков, А. С. Кондратьев, В. М. Уздин'}
+  {title:'Механика', count:50, pdfPages:350, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
+  {title:'Электродинамика. Оптика', count:37, pdfPages:334, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
+  {title:'Строение и свойства вещества', count:40, pdfPages:335, printOffset:0, authors:'Е. И. Бутиков, А. С. Кондратьев, В. М. Уздин'}
 ];
 export const ranges = list => list.split(' ').flatMap(term => {
   const [first,last=first] = term.split('-').map(Number);
@@ -21,7 +21,7 @@ const catalog = [
     ['elasticity','Упругость',1,'24 32'],
     ['momentum','Импульс и столкновения',1,'29 37'],
     ['mass-center','Центр масс',1,'30 37'],
-    ['work','Работа, мощность и кинетическая энергия',1,'31'],
+    ['work','Работа и энергия',1,'31-32'],
     ['potential-energy','Потенциальная энергия',1,'32'],
     ['energy','Механическая энергия',1,'33'],
     ['conservation','Законы сохранения',1,'34-37'],
