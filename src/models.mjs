@@ -1,7 +1,8 @@
-const g = 9.81;
-const R = 8.314;
-const slider = (label,unit,min,max,value,step=1) => ({label,unit,min,max,value,step});
-const curve = (label,fn) => ({label, points:Array.from({length:61},(_,i)=>fn(i/60))});
+import {curve,g,R,slider} from './models/experiment.mjs';
+import {mechanicsModels} from './models/mechanics.mjs';
+import {electricityModels} from './models/electricity.mjs';
+import {modernModels} from './models/modern.mjs';
+
 export const models = [
   {id:'force-work', title:'Работа и импульс по графику', topics:['work','graphs','momentum'],
     hint:'Сила меняется линейно. Площадь со знаком под прямой даёт работу или импульс силы. Попробуйте сделать конечную силу отрицательной.',
@@ -182,5 +183,8 @@ export const models = [
           ['Скорость относительно земли',train+person,'м/с']]};
       },x:'Время, с',y:'Координата, м',series:[curve('Относительно вагона',t=>[5*t,5*t*person]),curve('Относительно земли',t=>[5*t,5*t*(train+person)])],
         results:[['Скорость относительно земли',train+person,'м/с']]};
-    }}
+    }},
+  ...mechanicsModels,
+  ...electricityModels,
+  ...modernModels
 ];

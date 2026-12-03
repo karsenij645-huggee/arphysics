@@ -70,3 +70,44 @@ test('на остановке путь постоянен, а скорость �
   assert.deepEqual(frame(0.5).markers,[[12.5,100]]);
   assert.deepEqual(frame(0.5).measurements[2],['Скорость',0,'м/с']);
 });
+
+test('в моделях трения и рычага меняется знак или режим у физического порога',()=>{
+  const friction=get('friction-block').run([2,0.4,30]).frame;
+  near(friction(0.1).measurements[3][1],0);
+  near(friction(1).measurements[3][1],(30-0.8*0.4*2*9.81)/2);
+  near(get('lever').run([4,5,1]).frame(0.4).markers[0][1],0);
+});
+
+test('работа тяжести сохраняется при смене нуля, а сила меняет знак в минимуме энергии',()=>{
+  const a=get('gravitational-energy').run([2,5,0]).frame(1);
+  const b=get('gravitational-energy').run([2,5,3]).frame(1);
+  near(a.measurements[3][1],b.measurements[3][1]);
+  near(b.markers[1][1],39.24);
+  const spring=get('force-from-potential').run([40,25]).frame;
+  near(spring(0).measurements[2][1],10);
+  near(spring(1).measurements[2][1],-10);
+});
+
+test('электрические модели дают ожидаемые контрольные значения',()=>{
+  const dipole=get('two-charges').run([5,30,-1],1).frame(0.5);
+  near(dipole.markers[0][1],0);
+  assert.ok(dipole.measurements[2][1]>0);
+  const circuit=get('resistor-circuit');
+  near(circuit.run([30,60,12]).frame(1).markers[0][1],400/3);
+  near(circuit.run([30,60,12],1).frame(1).markers[0][1],600);
+  const energies=get('lc-circuit').run([5,10,12]).frame(0.2).markers;
+  near(energies[0][1]+energies[1][1],energies[2][1]);
+});
+
+test('оптические модели воспроизводят центр интерференционной картины и минимум щели',()=>{
+  near(get('young').run([550,1,0.4]).frame(0.5).markers[0][1],1);
+  const slit=get('single-slit').run([550,0.2,1]).frame;
+  near(slit((10+2.75)/20).markers[0][1],0);
+});
+
+test('современная физика: карно, замедление времени и полураспад',()=>{
+  near(get('carnot-engine').run([300,750,500]).frame(1).markers[0][1],60);
+  near(get('spacetime-events').run([0.6,5]).frame(1).measurements[1][1],4);
+  near(get('radioactive-decay').run([800,3]).frame(0.25).markers[0][1],400);
+  near(get('radioactive-decay').run([800,3]).frame(1).markers[0][1],50);
+});
