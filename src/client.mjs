@@ -26,7 +26,7 @@ function plot(svg, model) {
   const w=520,h=260,left=66,right=20,top=24,bottom=58;
   const points=model.series.flatMap(series=>series.points);
   const [minX,maxX]=[Math.min(0,...points.map(p=>p[0])),Math.max(0,...points.map(p=>p[0]))];
-  const [minY,maxY]=[Math.min(0,...points.map(p=>p[1])),Math.max(0,...points.map(p=>p[1]))];
+  const [minY,maxY]=model.yBounds??[Math.min(0,...points.map(p=>p[1])),Math.max(0,...points.map(p=>p[1]))];
   const sx=(w-left-right)/(maxX-minX||1), sy=(h-top-bottom)/(maxY-minY||1);
   const scaleX=model.equal?Math.min(sx,sy):sx;
   const scaleY=model.equal?Math.min(sx,sy):sy;
