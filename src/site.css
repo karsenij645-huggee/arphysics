@@ -107,3 +107,5 @@ h1 { overflow-wrap: break-word; }
 .textbook-viewer canvas { max-width: 100%; height: auto; border: 1px solid var(--line); }
 .pdf-pages { margin-top: 12px; }
 .pdf-pages a { margin-right: 14px; }
+.pdf-sheet-list { display: grid; justify-items: start; gap: 12px; }
+.pdf-file-choice { margin-bottom: 12px; }

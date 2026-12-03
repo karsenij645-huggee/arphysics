@@ -115,16 +115,19 @@ for (const [index,book] of books.entries()){
   <ol class="chapter-list">${items.map(p=>`<li><div><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a><small>${notes.has(p.id)?'Читать конспект':'Конспект готовится'}${p.printPage?' · печ. с. '+p.printPage+' · PDF с. '+p.pdfPage:''}</small></div><div>${pdfLink(p,base)} ${related(p.id,base)}</div></li>`).join('')}</ol>`);
   page(readerUrl(volume),book.title,base=>`${crumb(base+volumeUrl(volume),'Оглавление тома')}
   <h1>${escape(book.title)}</h1>
-  <section class="textbook-viewer" data-pdf-volume="${volume}" data-pdf-pages="${book.pdfPages}">
+  <section class="textbook-viewer" data-pdf-volume="${volume}" data-pdf-pages="${book.pdfPages}" data-paragraph-starts="${items.map(p=>p.pdfPage).join(',')}">
     <p class="pdf-position"></p>
-    ${book.pdf?`<p><a class="textbook-link pdf-direct" href="${escape(sourceUrl(book.pdf,base))}" target="_blank" rel="noopener">Открыть PDF-файл ↗</a></p>`:
-      `<label>Выбрать свой PDF тома ${volume} <input type="file" accept=".pdf,application/pdf"></label>`}
-    <p class="pdf-status" role="status">${book.pdf?'Загружаем PDF…':'Файл хранится в этом браузере и не отправляется на сервер.'}</p>
+    ${book.pdf?`<p><a class="textbook-link pdf-direct" href="${escape(sourceUrl(book.pdf,base))}" target="_blank" rel="noopener">Открыть PDF-файл ↗</a></p>`:''}
+    <details class="pdf-file-choice"${book.pdf?'':' open'}>
+      <summary>Выбрать свой PDF тома ${volume}</summary>
+      <label>Файл учебника <input type="file" accept=".pdf,application/pdf"></label>
+    </details>
+    <p class="pdf-status" role="status">${book.pdf?'Загружаем PDF…':'Выберите PDF этого тома. Выбор сохранится в этом браузере.'}</p>
     <noscript>Для встроенного просмотра PDF включите JavaScript.</noscript>
-    <canvas hidden role="img"></canvas>
+    <div class="pdf-sheet-list" aria-label="Страницы учебника"></div>
     <nav class="pdf-pages" aria-label="Страницы PDF" hidden>
-      <a data-page-step="-1">← Предыдущая</a>
-      <a data-page-step="1">Следующая →</a>
+      <a data-page-step="-1">← Читать с предыдущего начала</a>
+      <a data-page-step="1">Продолжить чтение →</a>
     </nav>
   </section>
   <script type="module" src="${base}assets/textbook-viewer.mjs"></script>`);
@@ -177,7 +180,7 @@ page('simulations/','План симуляций',base=>`${crumb(base,'Глав�
 await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
 if ((await readdir('.')).includes('public')) await cp('public',dist,{recursive:true});
-await cp('src',dist+'/assets',{recursive:true,filter:path=>!path.endsWith('models.test.mjs')});
+await cp('src',dist+'/assets',{recursive:true,filter:path=>!path.endsWith('.test.mjs')});
 await cp('node_modules/katex/dist',dist+'/assets/katex',{recursive:true,filter:path=>!path.endsWith('.js')&&!path.endsWith('.mjs')});
 
 const pdfAssets='node_modules/pdfjs-dist';
