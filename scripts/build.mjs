@@ -5,7 +5,6 @@ import katex from 'katex';
 import {parse} from 'parse5';
 import {books,paragraphs,sections,topics} from '../content/catalog.mjs';
 import {methods} from '../content/methods.mjs';
-import {pendingModels} from '../content/simulation-plan.mjs';
 import {models} from '../src/models.mjs';
 
 const dist='dist';
@@ -52,7 +51,7 @@ for(const p of paragraphs){
     throw new Error(`Неверная пагинация: ${p.id}`);
   }
 }
-if(models.length+pendingModels.length!==40) throw new Error('План должен содержать 40 моделей');
+if(models.length!==40) throw new Error('Каталог должен содержать 40 моделей');
 for(const topic of topics){
   unique(topic.refs,topic.id);
   if(topic.refs.some(id=>!paragraphMap.has(id))) throw new Error(`Неверный параграф в теме ${topic.id}`);
@@ -92,7 +91,7 @@ page('','Учебный сайт',base=>`<section class="hero"><div>${eyebrow('A
 <div class="hero-visual" aria-hidden="true"><svg viewBox="0 0 410 285"><defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c3d5ca"/></pattern></defs><rect width="410" height="285" fill="url(#grid)"/><path d="M37 232H371M57 40V247" stroke="#708d7e"/><path d="M57 232 Q191 -118 347 232" fill="none" stroke="#2c755b" stroke-width="4"/><path d="M57 232 Q191 -118 347 232L57 232" fill="#93c6ac" fill-opacity=".24"/><path d="M196 57V232" stroke="#708d7e" stroke-dasharray="4 6"/><circle cx="196" cy="57" r="7" fill="#aa482d"/><text x="362" y="253">x</text><text x="38" y="47">y</text></svg></div></section>
 <div class="home-grid"><a class="entry" href="books/"><span class="icon" aria-hidden="true">▤</span><h2>Учебники</h2><p>Три тома Бутикова. Авторы, оглавления и переходы к темам.</p><span>Открыть учебники →</span></a>
 <a class="entry" href="topics/"><span class="icon" aria-hidden="true">∿</span><h2>Темы физики</h2><p>Семь разделов, интерактивные графики и олимпиадные методы.</p><span>Открыть темы →</span></a></div>
-<section class="start"><h2>Попробуйте модели</h2><div class="quick"><a href="${topicUrl('work')}#force-work">Работа силы по графику →</a><a href="${topicUrl('isoprocesses')}#piston">Газ под поршнем →</a><a href="simulations/">План симуляций →</a></div></section>`);
+<section class="start"><h2>Попробуйте модели</h2><div class="quick"><a href="${topicUrl('work')}#force-work">Работа силы по графику →</a><a href="${topicUrl('isoprocesses')}#piston">Газ под поршнем →</a><a href="simulations/">Все симуляции →</a></div></section>`);
 
 page('books/','Учебники',base=>`<h1>Учебники</h1><details class="book-group"><summary><span>Бутиков</span><small>3 тома</small></summary>
 <div class="volume-grid">${books.map((b,i)=>bookInfo(b,i,base)).join('')}</div></details>`);
@@ -184,9 +183,14 @@ for(const topic of topics){
   ${approaches.length?`<section id="methods"><h2>Олимпиадные методы</h2>${approaches.map(m=>`<article id="${m.id}" class="prose method"><h3>${escape(m.title)}</h3>${math(m.text)}</article>`).join('')}</section>`:''}`,{reading:true});
 }
 
-page('simulations/','План симуляций',base=>`${crumb(base,'Главная')}<h1>План симуляций</h1><p class="lead">${models.length} из 40 моделей доступны.</p>
-<h2>Доступны</h2><ul class="plan">${models.map(m=>`<li><a href="${base+topicUrl(m.topics[0])}#${m.id}">${escape(m.title)}</a></li>`).join('')}</ul>
-<h2>В плане</h2>${books.map((book,i)=>`<h3>Том ${i+1}. ${escape(book.title)}</h3><ul class="plan">${pendingModels.filter(([v])=>v===i+1).map(([,title,refs])=>`<li>${escape(title)} · § ${refs}</li>`).join('')}</ul>`).join('')}`);
+page('simulations/','Симуляции',base=>`${crumb(base,'Главная')}<h1>Симуляции</h1>
+<p class="lead">Выберите модель, задайте параметры и запустите опыт.</p>
+${sections.map(section=>{
+  const sectionModels=models.filter(model=>section.topics.some(topic=>topic.id===model.topics[0]));
+  if(!sectionModels.length) return '';
+  return `<section><h2>${escape(section.title)}</h2><ul class="plan">${sectionModels.map(model=>
+    `<li><a href="${base+topicUrl(model.topics[0])}#${model.id}">${escape(model.title)}</a></li>`).join('')}</ul></section>`;
+}).join('')}`);
 
 await rm(dist,{recursive:true,force:true});
 await mkdir(dist,{recursive:true});
