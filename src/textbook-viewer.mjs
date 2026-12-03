@@ -7,6 +7,8 @@ const viewer = document.querySelector('.textbook-viewer');
 const volume = viewer.dataset.pdfVolume;
 const pages = Number(viewer.dataset.pdfPages);
 const input = viewer.querySelector('input');
+const directLink = viewer.querySelector('.pdf-direct');
+const hostedUrl = directLink?.href;
 const status = viewer.querySelector('.pdf-status');
 const position = viewer.querySelector('.pdf-position');
 const canvas = viewer.querySelector('canvas');
@@ -46,6 +48,7 @@ async function showPage(){
   const requested = /^#page=([1-9]\d*)$/.exec(location.hash);
   const number = Math.min(Number(requested?.[1]??1),pages);
   position.textContent = `Страница PDF ${number} из ${pages}`;
+  if(directLink) directLink.href = hostedUrl+'#page='+number;
   if(!documentPdf||busy) return;
   canvas.hidden = true;
   renderTask?.cancel();
@@ -75,14 +78,14 @@ async function showPage(){
   }
 }
 
-async function openFile(file,remember){
+async function openPdf(file,remember){
   busy = true;
-  input.disabled = true;
+  if(input) input.disabled = true;
   status.textContent = 'Открываем PDF…';
   let task;
   try{
     task = getDocument({
-      data:new Uint8Array(await file.arrayBuffer()),
+      ...(file?{data:new Uint8Array(await file.arrayBuffer())}:{url:hostedUrl}),
       wasmUrl:new URL('wasm/',assets).href,
       cMapUrl:new URL('cmaps/',assets).href,
       standardFontDataUrl:new URL('standard_fonts/',assets).href,
@@ -100,32 +103,37 @@ async function openFile(file,remember){
       renderTask?.cancel();
       await previous.destroy();
     }
-    status.textContent = 'Подключён PDF: '+file.name;
+    status.textContent = file?'Подключён PDF: '+file.name:'';
     if(remember){
       try{await savedFile(file);}
       catch{status.textContent += '. Браузер сохранил файл только для этой вкладки.';}
     }
   }catch{
     await task?.destroy();
-    status.textContent = 'Не удалось открыть файл. Выберите PDF нужного тома.';
+    status.textContent = file?'Не удалось открыть файл. Выберите PDF нужного тома.':'Не удалось загрузить учебник. Попробуйте открыть PDF-файл по ссылке выше.';
   }finally{
     busy = false;
-    input.disabled = false;
+    if(input) input.disabled = false;
     await showPage();
   }
 }
 
-input.addEventListener('change',()=>{
-  if(input.files[0]) openFile(input.files[0],true);
-});
 window.addEventListener('hashchange',showPage);
 showPage();
-input.disabled = true;
-try{
-  const file = await savedFile();
-  if(file) await openFile(file,false);
-}catch{
-  status.textContent = 'Хранилище браузера недоступно. Выберите PDF для этой вкладки.';
-}finally{
-  input.disabled = false;
+
+if(hostedUrl){
+  await openPdf();
+}else{
+  input.addEventListener('change',()=>{
+    if(input.files[0]) openPdf(input.files[0],true);
+  });
+  input.disabled = true;
+  try{
+    const file = await savedFile();
+    if(file) await openPdf(file,false);
+  }catch{
+    status.textContent = 'Хранилище браузера недоступно. Выберите PDF для этой вкладки.';
+  }finally{
+    input.disabled = false;
+  }
 }

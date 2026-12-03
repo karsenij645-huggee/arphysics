@@ -1,8 +1,8 @@
 import {sources} from "./sources.mjs";
 export const books = [
-  {title:'Механика', count:50, pdfPages:350, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
-  {title:'Электродинамика. Оптика', count:37, pdfPages:334, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
-  {title:'Строение и свойства вещества', count:40, pdfPages:335, printOffset:0, authors:'Е. И. Бутиков, А. С. Кондратьев, В. М. Уздин'}
+  {title:'Механика', count:50, pdf:'pdf/butikov-v1.pdf', pdfPages:350, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
+  {title:'Электродинамика. Оптика', count:37, pdf:'pdf/butikov-v2.pdf', pdfPages:334, printOffset:2, authors:'Е. И. Бутиков, А. С. Кондратьев'},
+  {title:'Строение и свойства вещества', count:40, pdf:'pdf/butikov-v3.pdf', pdfPages:335, printOffset:0, authors:'Е. И. Бутиков, А. С. Кондратьев, В. М. Уздин'}
 ];
 export const ranges = list => list.split(' ').flatMap(term => {
   const [first,last=first] = term.split('-').map(Number);
