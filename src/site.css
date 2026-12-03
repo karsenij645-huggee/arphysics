@@ -109,3 +109,26 @@ h1 { overflow-wrap: break-word; }
 .pdf-pages a { margin-right: 14px; }
 .pdf-sheet-list { display: grid; justify-items: start; gap: 12px; }
 .pdf-file-choice { margin-bottom: 12px; }
+
+.experiment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.experiment-actions[hidden] { display: none; }
+.experiment-actions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--green);
+  font: inherit;
+  cursor: pointer;
+}
+.experiment-actions [data-action="start"] { background: var(--green); color: white; }
+.experiment-actions button:disabled { opacity: .5; cursor: default; }
+.simulation input[type="range"], .simulation select { min-height: 44px; }
+.experiment-status { margin: 0; color: var(--muted); }
+.experiment-graph { display: flex; align-items: stretch; gap: 8px; }
+.experiment-graph .plot { flex: 1; min-width: 0; }
+.experiment-summary { margin-top: 8px; }
+.experiment-summary summary { padding: 5px 0; font-size: .9rem; }
+.fall-track { position: relative; flex: 0 0 32px; min-height: 96px; border-bottom: 3px solid var(--green); background: var(--wash); }
+.fall-track span { position: absolute; left: 8px; bottom: 8px; width: 16px; height: 16px; border-radius: 50%; background: #a84930; }

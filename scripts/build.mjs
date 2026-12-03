@@ -152,9 +152,20 @@ function simulation(model){
   <h3>${escape(model.title)}</h3><p>${escape(model.hint)}</p><div class="simulation-grid"><div class="controls">
   ${model.choices?`<label>Режим <select>${model.choices.map((label,i)=>`<option value="${i}">${escape(label)}</option>`).join('')}</select></label>`:''}
   ${model.controls.map(({label,min,max,step,value},i)=>{const id=`${model.id}-${i}`;return `<div><label for="${id}">${escape(label)}</label> <output for="${id}"></output><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;}).join('')}
-  </div><div><svg class="plot" viewBox="0 0 520 260" role="img" aria-label="${escape(model.title)}"></svg><ul class="legend"></ul>
-  ${model.id==='piston'?'<div class="pistons"><div><div class="piston"><span></span></div>Начальный объём</div><div><div class="piston"><span></span></div>Конечный объём</div></div>':''}
-  </div></div><ul class="results"></ul><noscript>Для симуляции включите JavaScript.</noscript></article>`;
+  <div class="experiment-actions" hidden>
+    <button type="button" data-action="start">Запустить</button>
+    <button type="button" data-action="pause" disabled>Пауза</button>
+    <button type="button" data-action="reset">Сбросить</button>
+  </div>
+  <p class="experiment-status" role="status"></p>
+  </div><div class="experiment-display"><div class="experiment-graph">
+    <svg class="plot" viewBox="0 0 520 260" role="img" aria-label="${escape(model.title)}"></svg>
+    ${model.id==='fall'?'<div class="fall-track" aria-hidden="true"><span></span></div>':''}
+  </div><ul class="legend"></ul>
+  ${model.id==='piston'?'<div class="pistons"><div><div class="piston"><span></span></div>Начальный объём</div><div><div class="piston"><span></span></div>Текущий объём</div></div>':''}
+  </div></div><ul class="results" aria-label="Текущие измерения"></ul>
+  <details class="experiment-summary"><summary>Расчёт для конца опыта</summary><ul class="results"></ul></details>
+  <noscript>Для симуляции включите JavaScript.</noscript></article>`;
 }
 
 for(const topic of topics){
