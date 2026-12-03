@@ -98,27 +98,28 @@ page('books/','Учебники',base=>`<h1>Учебники</h1><details class=
 <div class="volume-grid">${books.map((b,i)=>bookInfo(b,i,base)).join('')}</div></details>`);
 
 const sourceUrl=(path,base)=>/^https?:\/\//.test(path)?path:base+path;
-function textbookHref(book,volume,pdfPage,base){
-  return (book.pdf?sourceUrl(book.pdf,base):base+readerUrl(volume))+`#page=${pdfPage}`;
+function textbookHref(volume,pdfPage,base){
+  return (base+readerUrl(volume))+`#page=${pdfPage}`;
 }
-function pdfLink(book,p,base){
-  return `<a class="textbook-link" href="${escape(textbookHref(book,p.volume,p.pdfPage,base))}" aria-label="Открыть параграф в учебнике: том ${p.volume}, § ${p.number}, страница PDF ${p.pdfPage}">Открыть параграф в учебнике</a>`;
+function pdfLink(p,base){
+  return `<a class="textbook-link" href="${escape(textbookHref(p.volume,p.pdfPage,base))}" aria-label="Открыть параграф в учебнике: том ${p.volume}, § ${p.number}, страница PDF ${p.pdfPage}">Открыть параграф в учебнике</a>`;
 }
 for (const [index,book] of books.entries()){
   const volume=index+1;
   const items=paragraphs.filter(p=>p.volume===volume);
   page(volumeUrl(volume),book.title,base=>`${crumb(base+'books/','Учебники')}${eyebrow('Том '+volume)}
   <h1>${escape(book.title)}</h1><p class="lead">${escape(book.authors)}</p>
-  <p class="notice">${book.edition?escape(book.edition):'«Физика для углублённого изучения». Пагинация по предоставленной копии.'} ${book.pdf?`<a href="${escape(sourceUrl(book.pdf,base))}">Открыть PDF тома</a>`:''}</p>
-  ${book.pdf?'':`<p><a href="${base+readerUrl(volume)}#page=1">Открыть свой PDF тома</a></p>`}
+  <p class="notice">${book.edition?escape(book.edition):'«Физика для углублённого изучения». Пагинация по предоставленной копии.'}</p>
+  <p><a class="textbook-link" href="${base+readerUrl(volume)}#page=1">Читать PDF тома</a></p>
   <h2>Оглавление</h2><p>Конспекты: ${items.filter(p=>notes.has(p.id)).length} из ${items.length}</p>
-  <ol class="chapter-list">${items.map(p=>`<li><div><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a><small>${notes.has(p.id)?'Читать конспект':'Конспект готовится'}${p.printPage?' · печ. с. '+p.printPage+' · PDF с. '+p.pdfPage:''}</small></div><div>${pdfLink(book,p,base)} ${related(p.id,base)}</div></li>`).join('')}</ol>`);
-  if(!book.pdf) page(readerUrl(volume),book.title,base=>`${crumb(base+volumeUrl(volume),'Оглавление тома')}
+  <ol class="chapter-list">${items.map(p=>`<li><div><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a><small>${notes.has(p.id)?'Читать конспект':'Конспект готовится'}${p.printPage?' · печ. с. '+p.printPage+' · PDF с. '+p.pdfPage:''}</small></div><div>${pdfLink(p,base)} ${related(p.id,base)}</div></li>`).join('')}</ol>`);
+  page(readerUrl(volume),book.title,base=>`${crumb(base+volumeUrl(volume),'Оглавление тома')}
   <h1>${escape(book.title)}</h1>
   <section class="textbook-viewer" data-pdf-volume="${volume}" data-pdf-pages="${book.pdfPages}">
     <p class="pdf-position"></p>
-    <label>Выбрать свой PDF тома ${volume} <input type="file" accept=".pdf,application/pdf"></label>
-    <p class="pdf-status" role="status">Файл хранится в этом браузере и не отправляется на сервер.</p>
+    ${book.pdf?`<p><a class="textbook-link pdf-direct" href="${escape(sourceUrl(book.pdf,base))}" target="_blank" rel="noopener">Открыть PDF-файл ↗</a></p>`:
+      `<label>Выбрать свой PDF тома ${volume} <input type="file" accept=".pdf,application/pdf"></label>`}
+    <p class="pdf-status" role="status">${book.pdf?'Загружаем PDF…':'Файл хранится в этом браузере и не отправляется на сервер.'}</p>
     <noscript>Для встроенного просмотра PDF включите JavaScript.</noscript>
     <canvas hidden role="img"></canvas>
     <nav class="pdf-pages" aria-label="Страницы PDF" hidden>
@@ -130,7 +131,7 @@ for (const [index,book] of books.entries()){
   for(const item of items){
     page(paraUrl(item.id),paraTitle(item),base=>`${crumb(base+volumeUrl(volume),book.title)}${eyebrow('Том '+volume)}
     <h1>${escape(paraTitle(item))}</h1><p class="lead">${escape(book.authors)}</p>
-    <p>${item.printPage?`Печатная с. ${item.printPage} · PDF с. ${item.pdfPage} ${pdfLink(book,item,base)}`:'Страницы издания пока не сверены.'}</p>
+    <p>${item.printPage?`Печатная с. ${item.printPage} · PDF с. ${item.pdfPage} ${pdfLink(item,base)}`:'Страницы издания пока не сверены.'}</p>
     <article class="prose">${notes.get(item.id)||'<p class="notice">Конспект появится после сверки с источником.</p>'}</article>
     <section><h2>Связанные темы</h2><p>${related(item.id,base)||'Тема уточняется.'}</p></section>
     <nav class="neighbors" aria-label="Соседние параграфы">
@@ -163,8 +164,8 @@ for(const topic of topics){
   ${sims.length?'<a href="#simulations">Симуляции</a>':''}${approaches.length?'<a href="#methods">Олимпиадные методы</a>':''}</nav>
   ${volumes.map(v=>`<section class="author" id="volume-${v}"><h2>${escape(books[v-1].authors)}</h2>
   <p><a href="${base+volumeUrl(v)}">Том ${v}. ${escape(books[v-1].title)}</a></p>
-  <ul class="refs">${refs.filter(p=>p.volume===v).map(p=>`<li><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a> ${pdfLink(books[v-1],p,base)}</li>`).join('')}</ul>
-  ${refs.filter(p=>p.volume===v&&notes.has(p.id)).map(p=>`<article class="prose"><h3>${escape(paraTitle(p))}</h3><p>${pdfLink(books[v-1],p,base)}</p>${notes.get(p.id)}</article>`).join('')}</section>`).join('')}
+  <ul class="refs">${refs.filter(p=>p.volume===v).map(p=>`<li><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a> ${pdfLink(p,base)}</li>`).join('')}</ul>
+  ${refs.filter(p=>p.volume===v&&notes.has(p.id)).map(p=>`<article class="prose"><h3>${escape(paraTitle(p))}</h3><p>${pdfLink(p,base)}</p>${notes.get(p.id)}</article>`).join('')}</section>`).join('')}
   ${sims.length?`<section id="simulations"><h2>Симуляции</h2>${sims.map(simulation).join('')}</section>`:''}
   ${approaches.length?`<section id="methods"><h2>Олимпиадные методы</h2>${approaches.map(m=>`<article id="${m.id}" class="prose method"><h3>${escape(m.title)}</h3>${math(m.text)}</article>`).join('')}</section>`:''}`,{reading:true});
 }
@@ -189,7 +190,7 @@ for(const asset of ['wasm','cmaps','standard_fonts','LICENSE']){
   await cp(pdfAssets+'/'+asset,pdfDest+'/'+asset,{recursive:true});
 }
 
-const pdfReaderLimits=new Map(books.filter(book=>!book.pdf).map(book=>[readerUrl(books.indexOf(book)+1)+'index.html',book.pdfPages]));
+const pdfReaderLimits=new Map(books.map((book,index)=>[readerUrl(index+1)+'index.html',book.pdfPages]));
 const ids=new Map(), links=new Map();
 function walk(node,visit){
   visit(node);
