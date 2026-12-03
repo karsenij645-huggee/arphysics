@@ -102,3 +102,5 @@ footer span { margin-left: 10px; }
 .pdf-picker input { display: block; margin-block: 4px 8px; }
 .pdf-picker p { margin: 4px 0 0; }
 h1 { overflow-wrap: break-word; }
+.refs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.refs a.pdf-link { background: transparent; white-space: nowrap; font-size: .9em; }

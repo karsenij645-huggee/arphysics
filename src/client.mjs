@@ -94,25 +94,7 @@ for(const block of document.querySelectorAll('[data-model]')){
   update();
 }
 
-for(const picker of document.querySelectorAll('.pdf-picker')){
-  const input=picker.querySelector('input');
-  const link=picker.querySelector('a');
-  const status=picker.querySelector('.pdf-status');
-  let objectUrl;
-  input.addEventListener('change',async ()=>{
-    if(objectUrl) URL.revokeObjectURL(objectUrl);
-    link.hidden=true;
-    const file=input.files[0];
-    if(!file) return;
-    const signature=await file.slice(0,5).text();
-    if(input.files[0]!==file) return;
-    if(signature!=='%PDF-'){
-      status.textContent='Выберите файл PDF.';
-      return;
-    }
-    objectUrl=URL.createObjectURL(file);
-    link.href=objectUrl+'#page='+picker.dataset.pdfPage;
-    link.hidden=false;
-    status.textContent='Выбран файл: '+file.name;
-  });
-}
+const pdfPickers = [...document.querySelectorAll('.pdf-picker')];
+if (pdfPickers.length) import('./local-pdf.mjs').then(({connectPdf}) => {
+  pdfPickers.forEach(connectPdf);
+});
