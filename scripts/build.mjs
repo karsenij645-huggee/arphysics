@@ -15,6 +15,7 @@ const escape=md.utils.escapeHtml;
 const topicUrl=id=>`topics/${id}/`;
 const paraUrl=id=>`paragraphs/${id}/`;
 const volumeUrl=volume=>`books/butikov/v${volume}/`;
+const readerUrl=volume=>`reader/v${volume}/`;
 const paragraphMap=new Map(paragraphs.map(p=>[p.id,p]));
 const topicIds=new Set(topics.map(t=>t.id));
 const byParagraph=new Map(paragraphs.map(p=>[p.id,topics.filter(t=>t.refs.includes(p.id))]));
@@ -44,6 +45,13 @@ for(const [i,expected] of [50,37,40].entries()){
   const numbers=paragraphs.filter(p=>p.volume===i+1).map(p=>p.number).sort((a,b)=>a-b);
   if(numbers.length!==expected||numbers.some((p,index)=>p!==index+1)) throw new Error(`Нумерация тома ${i+1}`);
 }
+for(const p of paragraphs){
+  const book=books[p.volume-1];
+  if(!book||!p.title||!Number.isInteger(p.printPage)||!Number.isInteger(p.pdfPage)||
+    p.pdfPage<1||p.pdfPage>book.pdfPages||p.printPage!==p.pdfPage+book.printOffset){
+    throw new Error(`Неверная пагинация: ${p.id}`);
+  }
+}
 if(models.length+pendingModels.length!==40) throw new Error('План должен содержать 40 моделей');
 for(const topic of topics){
   unique(topic.refs,topic.id);
@@ -60,10 +68,6 @@ for(const filename of await readdir('content/notes')){
   if(!source.trim()) throw new Error(`Пустой материал: ${id}`);
   let html;
   try {html=math(source);} catch(error){throw new Error(`${filename}: ${error.message}`);}
-  if(paragraphMap.has(id)){
-    const p=paragraphMap.get(id);
-    if(!p.title||!Number.isInteger(p.printPage)||p.printPage<1||!Number.isInteger(p.pdfPage)||p.pdfPage<1) throw new Error(`Нет сверенных метаданных: ${id}`);
-  }
   notes.set(id,html);
 }
 
@@ -94,15 +98,11 @@ page('books/','Учебники',base=>`<h1>Учебники</h1><details class=
 <div class="volume-grid">${books.map((b,i)=>bookInfo(b,i,base)).join('')}</div></details>`);
 
 const sourceUrl=(path,base)=>/^https?:\/\//.test(path)?path:base+path;
-function pdfLink(book,p,base){
-  if(!book.pdf||!p.pdfPage) return '';
-  return `<a href="${escape(sourceUrl(book.pdf,base))}#page=${p.pdfPage}">Открыть в PDF</a>`;
+function textbookHref(book,volume,pdfPage,base){
+  return (book.pdf?sourceUrl(book.pdf,base):base+readerUrl(volume))+`#page=${pdfPage}`;
 }
-function localPdf(page){
-  return `<details class="notice pdf-picker" data-pdf-page="${page}"><summary>${page>1?'Открыть § в своём PDF':'Открыть свой PDF тома'}</summary>
-  <label>Выберите PDF этого тома <input type="file" accept=".pdf,application/pdf"></label>
-  <a class="pdf-open" target="_blank" rel="noopener" hidden>Открыть PDF · страница ${page}</a>
-  <p class="pdf-status" role="status">Файл открывается только в вашем браузере.</p></details>`;
+function pdfLink(book,p,base){
+  return `<a class="textbook-link" href="${escape(textbookHref(book,p.volume,p.pdfPage,base))}" aria-label="Открыть параграф в учебнике: том ${p.volume}, § ${p.number}, страница PDF ${p.pdfPage}">Открыть параграф в учебнике</a>`;
 }
 for (const [index,book] of books.entries()){
   const volume=index+1;
@@ -110,14 +110,27 @@ for (const [index,book] of books.entries()){
   page(volumeUrl(volume),book.title,base=>`${crumb(base+'books/','Учебники')}${eyebrow('Том '+volume)}
   <h1>${escape(book.title)}</h1><p class="lead">${escape(book.authors)}</p>
   <p class="notice">${book.edition?escape(book.edition):'«Физика для углублённого изучения». Пагинация по предоставленной копии.'} ${book.pdf?`<a href="${escape(sourceUrl(book.pdf,base))}">Открыть PDF тома</a>`:''}</p>
-  ${book.pdf?'':localPdf(1)}
+  ${book.pdf?'':`<p><a href="${base+readerUrl(volume)}#page=1">Открыть свой PDF тома</a></p>`}
   <h2>Оглавление</h2><p>Конспекты: ${items.filter(p=>notes.has(p.id)).length} из ${items.length}</p>
   <ol class="chapter-list">${items.map(p=>`<li><div><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a><small>${notes.has(p.id)?'Читать конспект':'Конспект готовится'}${p.printPage?' · печ. с. '+p.printPage+' · PDF с. '+p.pdfPage:''}</small></div><div>${pdfLink(book,p,base)} ${related(p.id,base)}</div></li>`).join('')}</ol>`);
+  if(!book.pdf) page(readerUrl(volume),book.title,base=>`${crumb(base+volumeUrl(volume),'Оглавление тома')}
+  <h1>${escape(book.title)}</h1>
+  <section class="textbook-viewer" data-pdf-volume="${volume}" data-pdf-pages="${book.pdfPages}">
+    <p class="pdf-position"></p>
+    <label>Выбрать свой PDF тома ${volume} <input type="file" accept=".pdf,application/pdf"></label>
+    <p class="pdf-status" role="status">Файл хранится в этом браузере и не отправляется на сервер.</p>
+    <noscript>Для встроенного просмотра PDF включите JavaScript.</noscript>
+    <canvas hidden role="img"></canvas>
+    <nav class="pdf-pages" aria-label="Страницы PDF" hidden>
+      <a data-page-step="-1">← Предыдущая</a>
+      <a data-page-step="1">Следующая →</a>
+    </nav>
+  </section>
+  <script type="module" src="${base}assets/textbook-viewer.mjs"></script>`);
   for(const item of items){
     page(paraUrl(item.id),paraTitle(item),base=>`${crumb(base+volumeUrl(volume),book.title)}${eyebrow('Том '+volume)}
     <h1>${escape(paraTitle(item))}</h1><p class="lead">${escape(book.authors)}</p>
     <p>${item.printPage?`Печатная с. ${item.printPage} · PDF с. ${item.pdfPage} ${pdfLink(book,item,base)}`:'Страницы издания пока не сверены.'}</p>
-    ${!book.pdf&&item.pdfPage?localPdf(item.pdfPage):''}
     <article class="prose">${notes.get(item.id)||'<p class="notice">Конспект появится после сверки с источником.</p>'}</article>
     <section><h2>Связанные темы</h2><p>${related(item.id,base)||'Тема уточняется.'}</p></section>
     <nav class="neighbors" aria-label="Соседние параграфы">
@@ -150,8 +163,8 @@ for(const topic of topics){
   ${sims.length?'<a href="#simulations">Симуляции</a>':''}${approaches.length?'<a href="#methods">Олимпиадные методы</a>':''}</nav>
   ${volumes.map(v=>`<section class="author" id="volume-${v}"><h2>${escape(books[v-1].authors)}</h2>
   <p><a href="${base+volumeUrl(v)}">Том ${v}. ${escape(books[v-1].title)}</a></p>
-  <ul class="refs">${refs.filter(p=>p.volume===v).map(p=>`<li><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a></li>`).join('')}</ul>
-  ${refs.filter(p=>p.volume===v&&notes.has(p.id)).map(p=>`<article class="prose"><h3>${escape(paraTitle(p))}</h3>${notes.get(p.id)}</article>`).join('')}</section>`).join('')}
+  <ul class="refs">${refs.filter(p=>p.volume===v).map(p=>`<li><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a> ${pdfLink(books[v-1],p,base)}</li>`).join('')}</ul>
+  ${refs.filter(p=>p.volume===v&&notes.has(p.id)).map(p=>`<article class="prose"><h3>${escape(paraTitle(p))}</h3><p>${pdfLink(books[v-1],p,base)}</p>${notes.get(p.id)}</article>`).join('')}</section>`).join('')}
   ${sims.length?`<section id="simulations"><h2>Симуляции</h2>${sims.map(simulation).join('')}</section>`:''}
   ${approaches.length?`<section id="methods"><h2>Олимпиадные методы</h2>${approaches.map(m=>`<article id="${m.id}" class="prose method"><h3>${escape(m.title)}</h3>${math(m.text)}</article>`).join('')}</section>`:''}`,{reading:true});
 }
@@ -166,6 +179,17 @@ if ((await readdir('.')).includes('public')) await cp('public',dist,{recursive:t
 await cp('src',dist+'/assets',{recursive:true,filter:path=>!path.endsWith('models.test.mjs')});
 await cp('node_modules/katex/dist',dist+'/assets/katex',{recursive:true,filter:path=>!path.endsWith('.js')&&!path.endsWith('.mjs')});
 
+const pdfAssets='node_modules/pdfjs-dist';
+const pdfDest=dist+'/assets/pdfjs';
+await mkdir(pdfDest,{recursive:true});
+for(const asset of ['pdf.min.mjs','pdf.worker.min.mjs']){
+  await cp(pdfAssets+'/legacy/build/'+asset,pdfDest+'/'+asset);
+}
+for(const asset of ['wasm','cmaps','standard_fonts','LICENSE']){
+  await cp(pdfAssets+'/'+asset,pdfDest+'/'+asset,{recursive:true});
+}
+
+const pdfReaderLimits=new Map(books.filter(book=>!book.pdf).map(book=>[readerUrl(books.indexOf(book)+1)+'index.html',book.pdfPages]));
 const ids=new Map(), links=new Map();
 function walk(node,visit){
   visit(node);
@@ -191,7 +215,12 @@ for(const [filename,urls] of links){
     let target=url.pathname.slice('/arphysics/'.length);
     if(!target||target.endsWith('/')) target+='index.html';
     if(files.has(target)){
-      if(url.hash&&!ids.get(target).has(decodeURIComponent(url.hash.slice(1)))) throw new Error(`Неверный якорь: ${filename}: ${href}`);
+      if(url.hash&&!ids.get(target).has(decodeURIComponent(url.hash.slice(1)))){
+        const pdfPage=/^#page=([1-9]\d*)$/.exec(url.hash);
+        if(!pdfReaderLimits.has(target)||!pdfPage||Number(pdfPage[1])>pdfReaderLimits.get(target)){
+          throw new Error(`Неверный якорь: ${filename}: ${href}`);
+        }
+      }
     }else{
       try { await access(resolve(dist,target)); } catch { throw new Error(`Битая ссылка: ${filename}: ${href}`); }
     }

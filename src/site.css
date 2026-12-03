@@ -98,7 +98,12 @@ footer span { margin-left: 10px; }
   .hero { padding-bottom: 18px; }
   .hero-visual svg { max-height: 175px; }
 }
-.pdf-picker { margin-bottom: 18px; }
-.pdf-picker input { display: block; margin-block: 4px 8px; }
-.pdf-picker p { margin: 4px 0 0; }
 h1 { overflow-wrap: break-word; }
+
+.textbook-link { display: inline-block; padding: 5px 9px; border: 1px solid var(--line); border-radius: 5px; }
+.refs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.refs .textbook-link { background: var(--surface); }
+.textbook-viewer input { display: block; margin: 5px 0 12px; }
+.textbook-viewer canvas { max-width: 100%; height: auto; border: 1px solid var(--line); }
+.pdf-pages { margin-top: 12px; }
+.pdf-pages a { margin-right: 14px; }
