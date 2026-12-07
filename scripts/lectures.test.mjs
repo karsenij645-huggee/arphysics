@@ -36,3 +36,11 @@ test('сборка отклоняет неизвестные параграфы,
   assert.throws(()=>indexLectures([...lectures,lectures[0]],matches,paragraphs),/повторная/);
   assert.throws(()=>indexLectures(lectures,{...matches,'v1-32':[{id:'example0001',start:120}]},paragraphs),/v1-32/);
 });
+
+test('класс без подтверждения не отображается',()=>{
+  const videos=[{id:'example0003',title:'Урок без указанного класса',lesson:7}];
+  const index=indexLectures(videos,{'v1-31':[{id:'example0003'}]},paragraphs);
+  const html=renderLectures(index.forParagraphs(['v1-31']));
+  assert.match(html,/<p>урок 7<\/p>/);
+  assert.doesNotMatch(html,/класс ·/);
+});

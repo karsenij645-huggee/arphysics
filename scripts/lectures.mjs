@@ -8,7 +8,7 @@ export function indexLectures(lectures,matches,paragraphs){
   const linked=new Set();
   for(const video of lectures){
     const {id,title,grade,lesson,duration}=video;
-    if(!/^[\w-]{11}$/.test(id)||videos.has(id)||!title?.trim()||![9,10,11].includes(grade)||
+    if(!/^[\w-]{11}$/.test(id)||videos.has(id)||!title?.trim()||(grade!==undefined&&![9,10,11].includes(grade))||
       (lesson!==undefined&&(!Number.isInteger(lesson)||lesson<1))||
       (duration!==undefined&&(!Number.isInteger(duration)||duration<1))){
       throw new Error(`Неверная или повторная видеолекция: ${id}`);
@@ -75,7 +75,8 @@ export function renderLectures(videos,{paragraphHref}={}){
         if(!paragraphLink&&!focus) return '';
         return `<li>${paragraphLink}${paragraphLink&&focus?' · ':''}${focus?escapeHtml(focus):''}${jump}</li>`;
       }).join('');
-      return `<li><h3>${escapeHtml(title)}</h3><p>${grade} класс${lesson?' · урок '+lesson:''}</p>
+      const metadata=[grade?grade+' класс':'',lesson?'урок '+lesson:''].filter(Boolean).join(' · ');
+      return `<li><h3>${escapeHtml(title)}</h3>${metadata?`<p>${metadata}</p>`:''}
         ${details?`<ul class="lecture-matches">${details}</ul>`:''}
         ${watchLink(id,start,'Смотреть на YouTube'+(start===undefined?'':' · '+timestamp(start)))}</li>`;
     }).join('')}</ol>
