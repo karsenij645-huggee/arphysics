@@ -132,3 +132,11 @@ h1 { overflow-wrap: break-word; }
 .experiment-summary summary { padding: 5px 0; font-size: .9rem; }
 .fall-track { position: relative; flex: 0 0 32px; min-height: 96px; border-bottom: 3px solid var(--green); background: var(--wash); }
 .fall-track span { position: absolute; left: 8px; bottom: 8px; width: 16px; height: 16px; border-radius: 50%; background: #a84930; }
+
+.lectures { margin-block: 26px; }
+.lecture-list { list-style: none; padding: 0; }
+.lecture-list > li { padding: 14px; border: 1px solid var(--line); border-radius: 8px; margin-block: 8px; overflow-wrap: anywhere; }
+.lecture-list p { margin: 4px 0 8px; color: var(--muted); }
+.lecture-matches { padding-inline-start: 1.35rem; margin-block: 8px; }
+.lecture-list a { display: inline-block; padding-block: 4px; }
+.lecture-list > li > a { min-height: 44px; padding-block: 10px; }
