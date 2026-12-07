@@ -4,6 +4,8 @@ import MarkdownIt from 'markdown-it';
 import katex from 'katex';
 import {parse} from 'parse5';
 import {books,paragraphs,sections,topics} from '../content/catalog.mjs';
+import {lectures,lectureMatches} from '../content/lectures.mjs';
+import {indexLectures,renderLectures} from './lectures.mjs';
 import {methods} from '../content/methods.mjs';
 import {models} from '../src/models.mjs';
 
@@ -21,6 +23,7 @@ const byParagraph=new Map(paragraphs.map(p=>[p.id,topics.filter(t=>t.refs.includ
 const related=(id,base)=>byParagraph.get(id).map(t=>`<a href="${base+topicUrl(t.id)}">${escape(t.title)}</a>`).join(', ');
 const paraTitle=p=>`§ ${p.number}${p.title?' · '+p.title:''}`;
 const notes=new Map();
+const lectureIndex=indexLectures(lectures,lectureMatches,paragraphs);
 
 function math(source){
   const expressions=[];
@@ -135,6 +138,7 @@ for (const [index,book] of books.entries()){
     <h1>${escape(paraTitle(item))}</h1><p class="lead">${escape(book.authors)}</p>
     <p>${item.printPage?`Печатная с. ${item.printPage} · PDF с. ${item.pdfPage} ${pdfLink(item,base)}`:'Страницы издания пока не сверены.'}</p>
     <article class="prose">${notes.get(item.id)||'<p class="notice">Конспект появится после сверки с источником.</p>'}</article>
+    ${renderLectures(lectureIndex.forParagraphs([item.id]))}
     <section><h2>Связанные темы</h2><p>${related(item.id,base)||'Тема уточняется.'}</p></section>
     <nav class="neighbors" aria-label="Соседние параграфы">
     ${items.filter(p=>p.number===item.number-1||p.number===item.number+1).map(p=>`<a href="${base+paraUrl(p.id)}">${p.number<item.number?'← ':''}§ ${p.number}${p.number>item.number?' →':''}</a>`).join('')}
@@ -171,14 +175,17 @@ for(const topic of topics){
   const refs=topic.refs.map(id=>paragraphMap.get(id));
   const volumes=[...new Set(refs.map(p=>p.volume))];
   const sims=models.filter(m=>m.topics.includes(topic.id));
+  const videos=lectureIndex.forParagraphs(topic.refs);
   const approaches=methods.filter(m=>m.topics.includes(topic.id));
   page(topicUrl(topic.id),topic.title,base=>`${crumb(base+'topics/','Темы физики')}<h1>${escape(topic.title)}</h1>
   <nav class="toc" aria-label="На этой странице">${volumes.map(v=>`<a href="#volume-${v}">Бутиков · Том ${v}</a>`).join('')}
+  ${videos.length?'<a href="#lectures">Видеолекции</a>':''}
   ${sims.length?'<a href="#simulations">Симуляции</a>':''}${approaches.length?'<a href="#methods">Олимпиадные методы</a>':''}</nav>
   ${volumes.map(v=>`<section class="author" id="volume-${v}"><h2>${escape(books[v-1].authors)}</h2>
   <p><a href="${base+volumeUrl(v)}">Том ${v}. ${escape(books[v-1].title)}</a></p>
   <ul class="refs">${refs.filter(p=>p.volume===v).map(p=>`<li><a href="${base+paraUrl(p.id)}">${escape(paraTitle(p))}</a> ${pdfLink(p,base)}</li>`).join('')}</ul>
   ${refs.filter(p=>p.volume===v&&notes.has(p.id)).map(p=>`<article class="prose"><h3>${escape(paraTitle(p))}</h3><p>${pdfLink(p,base)}</p>${notes.get(p.id)}</article>`).join('')}</section>`).join('')}
+  ${renderLectures(videos,{paragraphHref:id=>base+paraUrl(id)})}
   ${sims.length?`<section id="simulations"><h2>Симуляции</h2>${sims.map(simulation).join('')}</section>`:''}
   ${approaches.length?`<section id="methods"><h2>Олимпиадные методы</h2>${approaches.map(m=>`<article id="${m.id}" class="prose method"><h3>${escape(m.title)}</h3>${math(m.text)}</article>`).join('')}</section>`:''}`,{reading:true});
 }
@@ -255,6 +262,7 @@ const coverage=books.map((book,index)=>{
   return {volume:index+1,expected:book.count,ready:items.filter(p=>notes.has(p.id)).map(p=>p.number),missing:items.filter(p=>!notes.has(p.id)).map(p=>p.number)};
 });
 await writeFile(dist+'/coverage.json',JSON.stringify(coverage,null,2)+'\n');
+await writeFile(dist+'/lecture-coverage.json',JSON.stringify({videos:lectures.length,paragraphs:lectureIndex.coverage()},null,2)+'\n');
 for(const {volume,ready,expected,missing} of coverage){
   console.log(`Том ${volume}: ${ready.length}/${expected}. Готовы: ${ready.join(', ')||'—'}. Отсутствуют: ${missing.join(', ')||'—'}`);
 }
